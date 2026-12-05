@@ -108,3 +108,30 @@ jobs:
         # `pytest` reste séquentiel et déterministe en local — l'option qu'on
         # désactive pour déboguer n'a rien à faire dans le défaut.
         run: uv run --package "$PACKAGE" --directory "$PACKAGE_DIR" pytest --cov -n auto
+
+  required:
+    name: Forge CI
+    runs-on: ubuntu-latest
+    permissions: {}
+    needs: [changes, lint, security, test]
+    if: ${{ always() }}
+    steps:
+      - name: Verify all applicable CI jobs passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          LINT: ${{ needs.lint.result }}
+          SECURITY: ${{ needs.security.result }}
+          HAS_TESTS: ${{ needs.changes.outputs.any }}
+          TESTS: ${{ needs.test.result }}
+        run: |
+          if [[ "$CHANGES" != success || "$LINT" != success || "$SECURITY" != success ]]; then
+            echo "::error::Detection, lint, or security audit did not pass"
+            exit 1
+          fi
+          case "$HAS_TESTS:$TESTS" in
+            true:success|false:skipped) ;;
+            *)
+              echo "::error::Package test result is invalid: $HAS_TESTS:$TESTS"
+              exit 1
+              ;;
+          esac
