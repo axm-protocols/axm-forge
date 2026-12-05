@@ -24,12 +24,14 @@ from axm.sandbox import (
 pytestmark = pytest.mark.integration
 
 JUDGED = Path("/private/tmp/repo")
+_WRITE_DENIED = {"EACCES", "EPERM", "EROFS"}
+
 _WRITE = (
-    "import sys, pathlib\n"
+    "import errno, sys, pathlib\n"
     "try:\n"
     "    pathlib.Path(sys.argv[1]).write_text('x')\n"
     "except OSError as exc:\n"
-    "    print(type(exc).__name__)\n"
+    "    print(errno.errorcode.get(exc.errno, type(exc).__name__))\n"
     "else:\n"
     "    print('written')\n"
 )
@@ -58,7 +60,7 @@ def test_a_write_outside_the_writable_dirs_is_denied(
     )
 
     assert run.isolation == "sandbox"
-    assert run.stdout.strip() == "PermissionError"
+    assert run.stdout.strip() in _WRITE_DENIED
     assert not outside.exists()
 
 
@@ -88,7 +90,8 @@ def test_a_protected_tree_inside_a_writable_dir_stays_read_only(
         cwd=writable,
     )
 
-    assert run.stdout.strip() == "PermissionError"
+    assert run.isolation == "sandbox"
+    assert run.stdout.strip() in _WRITE_DENIED
     assert not (judged / "x.txt").exists()
 
 
@@ -226,5 +229,5 @@ def test_real_bubblewrap_blocks_a_protected_child_inside_a_writable_dir(
     assert allowed.isolation == blocked.isolation == "sandbox"
     assert allowed.stdout.strip() == "written"
     assert outside.read_text(encoding="utf-8") == "x"
-    assert blocked.stdout.strip() == "PermissionError"
+    assert blocked.stdout.strip() == "EROFS"
     assert not (judged / "forbidden.txt").exists()
