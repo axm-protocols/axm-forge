@@ -99,6 +99,23 @@ preserve structured data as an additional MCP channel. Failures with nonempty
 text keep their diagnostics; data-only results use an envelope. See the
 [exact result behavior](../reference/facade.md#toolresult-at-the-mcp-boundary).
 
+Host-owned apps built by `create_scoped_mcp_app` follow the same rule: a backend
+tool's model answer is its `ToolResult.text`, with the same failure marker, and
+its `data` never reaches the client. Backend tools there declare no output schema
+and send no `structuredContent`; a result without usable text, or a plain
+dispatcher's dictionary, answers with its JSON rendering. The scoped app adds the
+structural failure signal: a failed result keeps `isError=true`, and a `success`
+that is not a strict boolean is refused as a malformed result. Clients that show
+structured data instead of text, as Claude Code does, would otherwise put the
+whole payload in the model's context. Declarative UI tools keep their exact
+addon-owned output schemas and their structured results.
+
+For vision, successful backend tools attach immutable, bounded `ToolImage`
+snapshots to `ToolResult.images`. The shared wrapper converts these once to
+native MCP image blocks; the direct, facade and scoped routes preserve them.
+The producing tool owns source authorization and byte capture. The transport
+never opens a path or logs image bytes, and failure responses discard images.
+
 ## Concurrency
 
 In HTTP mode synchronous tool bodies run through `asyncio.to_thread`.

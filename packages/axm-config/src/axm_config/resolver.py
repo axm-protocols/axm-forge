@@ -21,7 +21,9 @@ from __future__ import annotations
 
 import os
 import re
+import tomllib
 from collections.abc import Sequence
+from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import BaseModel, ConfigDict
@@ -43,6 +45,7 @@ __all__ = [
     "get_file_namespace",
     "list_execution_policies",
     "load",
+    "resolution_origin",
     "set_",
     "set_execution_policy",
     "validate_segment",
@@ -152,7 +155,8 @@ def resolve(
 
     Validates ``ns`` and ``key`` at this boundary (covers :func:`get` and
     :func:`load`), then returns the env value (raw ``str``) if set, else the
-    file value from the namespace store, else ``default``.
+    file value from the active profile namespace store, then the compatibility
+    AXM_HOME/config.toml fallback, else ``default``.
 
     ``env_aliases`` names historical environment variables kept alive for
     installations that still set them. They are consulted **after** the
@@ -160,16 +164,83 @@ def resolve(
     explicitly posed still outranks a configured value while never shadowing
     the canonical name.
     """
+    return _resolve_with_origin(ns, key, default, env_aliases)[0]
+
+
+def _resolve_with_origin(
+    ns: str,
+    key: str,
+    default: object,
+    env_aliases: Sequence[str],
+    *,
+    strict: bool = False,
+) -> tuple[object, dict[str, object]]:
+    """The single layer decision shared by values and safe introspection."""
     validate_segment(ns, kind="namespace")
     validate_segment(key, kind="key")
-    env_value = os.environ.get(_env_name(ns, key), _MISSING)
-    if env_value is not _MISSING:
-        return env_value
-    for alias in env_aliases:
-        alias_value = os.environ.get(alias, _MISSING)
-        if alias_value is not _MISSING:
-            return alias_value
-    return _get_file_value(ns, key, default)
+    store = NamespaceStore(strict_reads=True) if strict else _store
+    if strict:
+        # Diagnose a broken active file even when an environment value wins.
+        store._load_config()
+    for name in (_env_name(ns, key), *env_aliases):
+        if name in os.environ:
+            return os.environ[name], {"layer": "env", "present": True}
+    configured = _get_file_value(ns, key, _MISSING, store=store)
+    if configured is not _MISSING:
+        return configured, {"layer": "file", "present": True}
+    configured = _home_override_value(ns, key, _MISSING)
+    if configured is not _MISSING:
+        return configured, {"layer": "home", "present": True}
+    return default, {"layer": "default", "present": False}
+
+
+def _home_override_document() -> dict[str, object]:
+    """Read the compatibility config once; never initialise or migrate it."""
+    home = os.environ.get("AXM_HOME")
+    if home is None:
+        return {}
+    path = Path(home).expanduser() / "config.toml"
+    try:
+        with path.open("rb") as stream:
+            return tomllib.load(stream)
+    except FileNotFoundError:
+        return {}
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError):
+        raise ConfigError(
+            "malformed TOML in AXM_HOME config.toml configuration"
+        ) from None
+    except OSError:
+        raise ConfigError("unreadable AXM_HOME config.toml configuration") from None
+
+
+def _home_override_namespace(namespace: str) -> dict[str, object]:
+    section: object = _home_override_document()
+    for part in namespace.split("."):
+        if not isinstance(section, dict):
+            return {}
+        section = section.get(part, {})
+    return section if isinstance(section, dict) else {}
+
+
+def _home_override_value(namespace: str, key: str, default: object) -> object:
+    """Compatibility fallback; AXM_HOME does not select installation state."""
+    return _home_override_namespace(namespace).get(key, default)
+
+
+def resolution_origin(
+    namespace: str,
+    key: str,
+    *,
+    env_aliases: Sequence[str] = (),
+    strict: bool = False,
+) -> dict[str, object]:
+    """Describe the winning layer without returning or rendering any value.
+
+    ``strict=True`` also validates the active central file even if an env value
+    wins, and refuses malformed/unreadable file sources reached by resolution.
+    No default runtime resolution or tolerant store contract is changed.
+    """
+    return _resolve_with_origin(namespace, key, _MISSING, env_aliases, strict=strict)[1]
 
 
 if TYPE_CHECKING:
@@ -545,16 +616,23 @@ for _execution_policy_api in (
 del _execution_policy_api
 
 
-def _get_file_value(namespace: str, key: str, default: object) -> object:
-    direct_value = _store.read(namespace).get(key, _MISSING)
+def _get_file_value(
+    namespace: str,
+    key: str,
+    default: object,
+    *,
+    store: NamespaceStore | None = None,
+) -> object:
+    selected = store if store is not None else _store
+    direct_value = selected.read(namespace).get(key, _MISSING)
     if direct_value is not _MISSING:
         return direct_value
 
     child_namespace = f"{namespace}.{key}"
-    mapping = _store.read(child_namespace)
+    mapping = selected.read(child_namespace)
     descendants = [
         candidate
-        for candidate in _store.namespaces()
+        for candidate in selected.namespaces()
         if candidate == child_namespace or candidate.startswith(f"{child_namespace}.")
     ]
     if not mapping and not descendants:
@@ -571,7 +649,7 @@ def _get_file_value(namespace: str, key: str, default: object) -> object:
                 nested = {}
                 cursor[segment] = nested
             cursor = nested
-        cursor[relative_path[-1]] = _store.read(descendant)
+        cursor[relative_path[-1]] = selected.read(descendant)
     return mapping
 
 

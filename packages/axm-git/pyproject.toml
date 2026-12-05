@@ -164,6 +164,8 @@ testpaths = ["tests_axm_git"]
 pythonpath = ["src"]
 python_files = "test_*.py"
 addopts = [
+    "-n",
+    "4",
     "-v",
     "--strict-markers",
     "--strict-config",
@@ -255,10 +257,6 @@ reason = "6 failure-path tests across 3 classes assert on distinct error message
 [[tool.axm-audit.duplicate_tests.acknowledged]]
 hash = "7e0906172112"
 reason = "tests cover two distinct repo layouts (flat git repo via tmp_git_repo vs nested workspace via tmp_workspace_repo with tuple unpacking) -- different fixtures and scenarios, no shared data to parametrize"
-
-[[tool.axm-audit.duplicate_tests.acknowledged]]
-hash = "3a0c99a704de"
-reason = "three verify_hatch_vcs failure paths exercise structurally different subprocess mock setups (return_value with rc=1 for sync_fails, side_effect callback with call counter for version_check_fails, side_effect=FileNotFoundError for uv_not_found) -- collapsing into parametrize would erase the mock-setup divergence that documents each failure mode"
 
 [[tool.axm-audit.duplicate_tests.acknowledged]]
 hash = "e3d125f53c7c"

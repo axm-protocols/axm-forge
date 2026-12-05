@@ -38,13 +38,28 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from axm_mcp.discovery import ToolEntry, discover_tools, register_tools
 from axm_mcp.facade.catalog import ToolCatalog
 from axm_mcp.session_paths import path_defaults
-from axm_mcp.wrapping import _WrapperCtx, _write_refusal, build_wrappers
+from axm_mcp.wrapping import (
+    RenderedText,
+    _WrapperCtx,
+    _write_refusal,
+    build_wrappers,
+)
 
-__all__ = ["create_scoped_mcp_app"]
+__all__ = ["create_scoped_mcp_app", "scoped_request_id"]
 
 type _Invoke = Callable[[str, dict[str, object]], Awaitable[ToolResult]]
 type _Authorize = Callable[[Scope], bool | Awaitable[bool]]
 _REQUEST: ContextVar[Scope | None] = ContextVar("axm_scoped_request", default=None)
+_SCOPED_REQUEST_ID: ContextVar[str | None] = ContextVar(
+    "axm_scoped_request_id", default=None
+)
+
+
+def scoped_request_id() -> str | None:
+    """Return the transport request identity within the active scoped call."""
+    return _SCOPED_REQUEST_ID.get()
+
+
 _FACADE = frozenset({"axm_search", "axm_describe", "axm_call", "axm_capabilities"})
 
 
@@ -87,6 +102,13 @@ def _authorize_execution(
 
 
 def _result(result: ToolResult, *, ui: bool = False) -> CallToolResult:
+    """Render a host-side result; only UI tools have a structured channel.
+
+    Declarative UI tools declare an addon-owned output schema, so their data
+    (or failure envelope) travels as ``structuredContent``. Every other result
+    built here (refusals, validation failures, malformed backends) answers with
+    its text alone, like a backend tool without an output schema.
+    """
     if not isinstance(result.success, bool):
         result = ToolResult(
             success=False, error="malformed ToolResult: success must be a boolean"
@@ -102,7 +124,7 @@ def _result(result: ToolResult, *, ui: bool = False) -> CallToolResult:
     )
     return CallToolResult(
         content=[TextContent(type="text", text=result.text or json.dumps(data))],
-        structured_content=data,
+        structured_content=data if ui else None,
         is_error=not result.success,
     )
 
@@ -142,6 +164,40 @@ def _facade_tools() -> list[Tool]:
     ]
 
 
+def _backend_result(wrapped: object, *, tool_result: bool) -> CallToolResult:
+    """Answer a backend tool with text only, exactly as the shared server would.
+
+    A ToolResult with ``text`` answers with that text (failures marked as on
+    the shared server, plus ``isError``); its ``data`` never reaches the client.
+    A result without usable text, or a plain dispatcher's dictionary, answers
+    with its JSON rendering. Backend tools declare no output schema, so no
+    ``structuredContent`` duplicates or replaces that text: clients that show
+    structured data instead of text (Claude Code does) would otherwise put the
+    whole payload in the model's context.
+    """
+    if isinstance(wrapped, CallToolResult):
+        return wrapped
+    if isinstance(wrapped, RenderedText):
+        return CallToolResult(
+            content=[TextContent(type="text", text=wrapped.text)],
+            is_error=not wrapped.success,
+        )
+    if not isinstance(wrapped, dict) or (
+        (tool_result or "success" in wrapped)
+        and not isinstance(wrapped.get("success"), bool)
+    ):
+        return _result(
+            ToolResult(
+                success=False,
+                error="malformed backend result: success must be a boolean",
+            )
+        )
+    return CallToolResult(
+        content=[TextContent(type="text", text=json.dumps(wrapped))],
+        is_error=wrapped.get("success") is False,
+    )
+
+
 class _ScopedCatalog:
     def __init__(
         self,
@@ -155,6 +211,11 @@ class _ScopedCatalog:
         self.definitions = dict(definitions)
         self.invoke = invoke
         self.contract = contract
+        self.result_tools = frozenset(
+            name
+            for name, tool in business.items()
+            if not (callable(tool) and not hasattr(tool, "execute"))
+        )
         self.business = ToolCatalog(
             business,
             shared_mode=True,
@@ -166,7 +227,7 @@ class _ScopedCatalog:
                 tool,
                 shared_mode=True,
                 write_contract_resolver=lambda: contract,
-                preserve_result=True,
+                text_status=True,
             )[1]
             for name, tool in business.items()
         }
@@ -180,7 +241,12 @@ class _ScopedCatalog:
 
     async def tools(self) -> list[Tool]:
         return [
-            *await self.schema_server.list_tools(),
+            # Backend tools answer with text only (see ``_backend_result``):
+            # drop the result schema MCPServer infers from the wrapper.
+            *(
+                tool.model_copy(update={"output_schema": None})
+                for tool in await self.schema_server.list_tools()
+            ),
             *(
                 Tool(
                     name=definition.name,
@@ -219,18 +285,7 @@ class _ScopedCatalog:
         tool = self.business._get(name)
         arguments = self.business._bind_check(tool, arguments, name)
         wrapped = await self.wrappers[name](**arguments)
-        if isinstance(wrapped, str) or not isinstance(wrapped.get("success"), bool):
-            return _result(
-                ToolResult(
-                    success=False,
-                    error="malformed backend result: success must be a boolean",
-                )
-            )
-        return CallToolResult(
-            content=[TextContent(type="text", text=json.dumps(wrapped))],
-            structured_content=wrapped,
-            is_error=wrapped.get("success") is False,
-        )
+        return _backend_result(wrapped, tool_result=name in self.result_tools)
 
     async def facade(self, name: str, args: dict[str, object]) -> CallToolResult:
         schemas = {tool.name: tool.input_schema for tool in _facade_tools()}
@@ -398,6 +453,10 @@ class _ScopedHandlers:
             return _result(ToolResult(success=False, error="scope unavailable"))
         if not self.catalog.allowed:
             return _result(ToolResult(success=False, error="empty tool scope"))
+        request_id = ctx.request_id
+        token = _SCOPED_REQUEST_ID.set(
+            None if request_id is None else f"{type(request_id).__name__}:{request_id}"
+        )
         try:
             with (
                 tool_access_scope(self.catalog.allowed),
@@ -410,6 +469,8 @@ class _ScopedHandlers:
                 return await self.catalog.call(params.name, args)
         except (ValidationError, ValueError, TypeError, PermissionError) as exc:
             return _result(ToolResult(success=False, error=str(exc)))
+        finally:
+            _SCOPED_REQUEST_ID.reset(token)
 
 
 def create_scoped_mcp_app(  # noqa: PLR0913 -- explicit host-owned binding contract

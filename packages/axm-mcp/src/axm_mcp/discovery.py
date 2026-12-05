@@ -217,10 +217,14 @@ def register_one(  # type: ignore[explicit-any]
             shared_mode=shared_mode,
             write_contract_resolver=write_contract_resolver,
         )
+    # Schema titles must identify the registered tool, not the transport closure.
+    wrapper.__name__ = name
     apply_signature(wrapper, exec_fn, override_module)
 
     # Register AFTER setting the signature so MCPServer sees it.
-    mcp.tool(name=name)(wrapper)
+    # Wrappers produce presentation content, including image blocks. An inferred
+    # JSON output model would validate those blocks as a dict/string result.
+    mcp.tool(name=name, structured_output=False)(wrapper)
 
 
 def _get_tool_doc(tool: ToolEntry) -> str:

@@ -16,6 +16,7 @@ keeping the runtime import edge one-directional (``discovery`` -> ``wrapping``).
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -30,8 +31,10 @@ from axm.tools.access import (
     has_tool_execution_guard,
 )
 from axm.tools.write_scope import WriteContract
+from mcp.types import CallToolResult
 
 from axm_mcp.concurrency import _DEFAULT_TIMEOUT, KeyedLock
+from axm_mcp.images import image_result
 from axm_mcp.session_contracts import UnboundSessionError
 from axm_mcp.session_paths import path_defaults, resolve_session_paths
 
@@ -48,6 +51,7 @@ if TYPE_CHECKING:
 __all__ = [
     "UNSCOPED_EXECUTION_TOOLS",
     "_HTTP_MODE",
+    "RenderedText",
     "_WrapperCtx",
     "_build_plain_wrapper",
     "_build_tool_wrapper",
@@ -71,8 +75,22 @@ _session_lock = KeyedLock()  # protocol_* tools, keyed by session_id
 _git_lock = KeyedLock()  # git_* tools, keyed by repo path
 
 
+@dataclass(frozen=True)
+class RenderedText:
+    """A ToolResult's model text, plus the status a bare string cannot carry.
+
+    Returned instead of the bare string only by wrappers built with
+    ``text_status=True`` (host-owned scoped apps), which must flag a failure
+    with ``isError`` while sending the model exactly the text the shared server
+    would send. It carries no ``data``: the text is the whole model answer.
+    """
+
+    text: str
+    success: bool
+
+
 # Wrapper callables registered with MCPServer.
-type _WrapperResult = dict[str, object] | str
+type _WrapperResult = dict[str, object] | str | RenderedText | CallToolResult
 
 
 class _SyncWrapper(Protocol):
@@ -93,6 +111,7 @@ class _AsyncWrapper(Protocol):
     """
 
     __doc__: str | None
+    __name__: str
 
     def __call__(self, **kwargs: object) -> Awaitable[_WrapperResult]: ...
 
@@ -113,7 +132,7 @@ def log_external_step(
     Currently a no-op. This is the hook point where an execution engine
     can observe each MCP tool call (name, args, outcome, duration). The
     legacy ``axm-engine`` tracing wiring was removed when engine was
-    deprecated; a future ``axm-loom``-based tracer should re-attach here.
+    deprecated; a future ``axm-tribunal``-based tracer should re-attach here.
     Any implementation MUST swallow its own errors — tracing must never
     break tool execution.
     """
@@ -129,7 +148,7 @@ class _WrapperCtx:
     write_contract_resolver: Callable[[], WriteContract | None]
     shared_mode: bool
     path_defaults: dict[str, object] = field(default_factory=dict)
-    preserve_result: bool = False
+    text_status: bool = False
 
 
 def _unwrap_nested_kwargs(kwargs: dict[str, object]) -> None:
@@ -308,7 +327,7 @@ def _build_plain_wrapper(
     """Build the wrapper for a plain dispatcher function."""
     _plain_tool = cast("PlainTool", tool)
 
-    def _wrapper(**kwargs: object) -> dict[str, object] | str:
+    def _wrapper(**kwargs: object) -> _WrapperResult:
         refusal = None if prepared else _write_refusal(ctx, kwargs)
         if refusal is not None:
             return refusal
@@ -351,23 +370,55 @@ def _render_tool_result(
     result: ToolResultLike,
     kwargs: dict[str, object],
     start_ns: int,
-) -> dict[str, object] | str:
+) -> _WrapperResult:
     # Malformed results are failures, never silently promoted.
     raw_success = getattr(result, "success", False)
     success = raw_success is True
     text = getattr(result, "text", None)
-    if (
-        isinstance(raw_success, bool)
-        and not ctx.preserve_result
-        and isinstance(text, str)
-        and (success or text)
-    ):
+    images = getattr(result, "images", ())
+    structured_mode = getattr(result, "mcp_structured", False) is True
+    if structured_mode or getattr(result, "mcp_raw_content", False) is True:
+        from mcp.types import CallToolResult, TextContent
+
+        envelope = flatten_result(result)
+        structured: dict[str, object] = {
+            "data": dict(getattr(result, "data", None) or {})
+        }
+        structured.update(
+            {
+                key: envelope[key]
+                for key in ("success", "error", "hint")
+                if key in envelope
+            }
+        )
+        payload = text if isinstance(text, str) else json.dumps(envelope, default=str)
+        if not success and isinstance(text, str):
+            payload = _failure_text(result, payload)
+        rendered = (
+            image_result(images, payload)
+            if success and images
+            else CallToolResult(
+                content=[TextContent(type="text", text=payload)], is_error=not success
+            )
+        )
+        if structured_mode:
+            rendered.structured_content = structured
+        _trace_step(ctx, kwargs, success, payload, start_ns)
+        return rendered
+    if success and images:
+        payload = (
+            text
+            if isinstance(text, str)
+            else json.dumps(flatten_result(result), default=str)
+        )
+        rendered = image_result(images, payload)
+        _trace_step(ctx, kwargs, success, payload, start_ns)
+        return rendered
+    if isinstance(raw_success, bool) and isinstance(text, str) and (success or text):
         payload = text if success else _failure_text(result, text)
         _trace_step(ctx, kwargs, success, payload, start_ns)
-        return payload
+        return RenderedText(payload, success) if ctx.text_status else payload
     output = flatten_result(result)
-    if ctx.preserve_result and isinstance(text, str):
-        output["text"] = text
     _trace_step(ctx, kwargs, success, str(output), start_ns)
     return output
 
@@ -378,7 +429,7 @@ def _build_tool_wrapper(
     """Build the wrapper for an ``AXMTool`` instance."""
     _tool_like = cast("ToolLike", tool)
 
-    def _wrapper(**kwargs: object) -> dict[str, object] | str:
+    def _wrapper(**kwargs: object) -> _WrapperResult:
         refusal = None if prepared else _write_refusal(ctx, kwargs)
         if refusal is not None:
             return refusal
@@ -387,11 +438,11 @@ def _build_tool_wrapper(
         start_ns = time.perf_counter_ns()
         try:
             result = _execute_tool(ctx, _tool_like, kwargs)
+            return _render_tool_result(ctx, result, kwargs, start_ns)
         except Exception as exc:
             error = _flatten_exception(ctx.name, exc)
             _trace_step(ctx, kwargs, False, str(error), start_ns)
             return error
-        return _render_tool_result(ctx, result, kwargs, start_ns)
 
     return _wrapper
 
@@ -463,7 +514,7 @@ def _wrap_with_lock(wrapper: _SyncWrapper, name: str) -> _AnyWrapper:
     error envelope instead of propagating to MCPServer as a raw protocol error.
     """
 
-    async def _async_wrapper(**kwargs: object) -> dict[str, object] | str:
+    async def _async_wrapper(**kwargs: object) -> _WrapperResult:
         if not _HTTP_MODE and not has_tool_execution_guard():
             return wrapper(**kwargs)
         selected = _select_lock(name, kwargs)
@@ -496,13 +547,24 @@ def _wrap_with_lock(wrapper: _SyncWrapper, name: str) -> _AnyWrapper:
     return _async_wrapper
 
 
+def _untrusted_wrapper(target: _SyncWrapper) -> _SyncWrapper:
+    """Never inherit an interactive CLI authority into a server invocation."""
+    from axm.tools.operator_context import _untrusted_call_scope
+
+    def invoke(**kwargs: object) -> _WrapperResult:
+        with _untrusted_call_scope():
+            return target(**kwargs)
+
+    return invoke
+
+
 def build_wrappers(
     name: str,
     tool: ToolEntry,
     *,
     shared_mode: bool = False,
     write_contract_resolver: Callable[[], WriteContract | None] | None = None,
-    preserve_result: bool = False,
+    text_status: bool = False,
 ) -> tuple[_SyncWrapper, _AnyWrapper]:
     """Build the ``(sync, async)`` wrapper pair for one tool.
 
@@ -513,6 +575,15 @@ def build_wrappers(
     enforcement cannot diverge between exposure routes. In dedicated mode,
     omitting the resolver preserves the environment-backed fallback. The same
     wrappers also keep kwarg unwrapping, tracing, flattening and locking aligned.
+    ``text_status=True`` returns a ToolResult's model text as
+    :class:`RenderedText`, the same text with its success status, for hosts
+    that must flag failures structurally; it never adds a data channel.
+    A result opting in with ``mcp_raw_content = True`` returns model text and
+    its MCP error status without structured content. A result opting in with
+    ``mcp_structured = True`` returns the same text and status plus
+    untouched data in a structured envelope. Without text, content is the
+    legacy flattened JSON, including for failures. A ToolResult subclass can
+    declare this marker without adding a serialized dataclass field.
 
     Returns:
         ``(sync_wrapper, async_wrapper)`` where the sync wrapper carries the
@@ -535,13 +606,13 @@ def build_wrappers(
         write_contract_resolver=resolver,
         shared_mode=shared_mode,
         path_defaults=path_defaults(getattr(tool, "execute", tool)),
-        preserve_result=preserve_result,
+        text_status=text_status,
     )
     base_sync_wrapper = (
         _build_plain_wrapper(ctx, tool) if is_plain else _build_tool_wrapper(ctx, tool)
     )
 
-    sync_wrapper = base_sync_wrapper
+    sync_wrapper = _untrusted_wrapper(base_sync_wrapper)
 
     exec_doc = getattr(getattr(tool, "execute", tool), "__doc__", None)
     sync_wrapper.__doc__ = exec_doc or f"Execute {name} tool."
@@ -553,9 +624,9 @@ def build_wrappers(
         if is_plain
         else _build_tool_wrapper(ctx, tool, prepared=True)
     )
-    locked = _wrap_with_lock(execution, name)
+    locked = _wrap_with_lock(_untrusted_wrapper(execution), name)
 
-    async def async_wrapper(**kwargs: object) -> dict[str, object] | str:
+    async def async_wrapper(**kwargs: object) -> _WrapperResult:
         refusal = _write_refusal(ctx, kwargs)
         if refusal is not None:
             return refusal

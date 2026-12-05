@@ -15,7 +15,9 @@ repos:
     hooks:
       - id: mypy-axm
         name: mypy (axm)
-        entry: uv run --package axm mypy --config-file packages/axm/pyproject.toml
+        entry: >-
+          sh -c 'exec "${AXM_DEPENDENCY_INTERPRETER:-.venv/bin/python}" -m mypy "$@"' --
+          --config-file packages/axm/pyproject.toml
         language: system
         types: [python]
         files: ^packages/axm/
@@ -24,7 +26,9 @@ repos:
         args: [packages/axm/src/, packages/axm/tests_axm/]
       - id: mypy-mcp
         name: mypy (axm-mcp)
-        entry: uv run --package axm-mcp mypy --config-file packages/axm-mcp/pyproject.toml
+        entry: >-
+          sh -c 'exec "${AXM_DEPENDENCY_INTERPRETER:-.venv/bin/python}" -m mypy "$@"' --
+          --config-file packages/axm-mcp/pyproject.toml
         language: system
         types: [python]
         files: ^packages/axm-mcp/
@@ -51,7 +55,9 @@ repos:
         args: [packages/axm-ast/src/, packages/axm-ast/tests_axm_ast/]
       - id: mypy-audit
         name: mypy (axm-audit)
-        entry: uv run --package axm-audit mypy --config-file packages/axm-audit/pyproject.toml
+        entry: >-
+          sh -c 'exec "${AXM_DEPENDENCY_INTERPRETER:-.venv/bin/python}" -m mypy "$@"' --
+          --config-file packages/axm-audit/pyproject.toml
         language: system
         types: [python]
         files: ^packages/axm-audit/
@@ -97,7 +103,9 @@ repos:
 
       - id: mypy-config
         name: mypy (axm-config)
-        entry: uv run --package axm-config mypy --config-file packages/axm-config/pyproject.toml
+        entry: >-
+          sh -c 'exec "${AXM_DEPENDENCY_INTERPRETER:-.venv/bin/python}" -m mypy "$@"' --
+          --config-file packages/axm-config/pyproject.toml
         language: system
         types: [python]
         files: ^packages/axm-config/
@@ -124,7 +132,9 @@ repos:
         args: [packages/axm-echo/src/, packages/axm-echo/tests_axm_echo/]
       - id: mypy-ingot
         name: mypy (axm-ingot)
-        entry: uv run --package axm-ingot mypy --config-file packages/axm-ingot/pyproject.toml
+        entry: >-
+          sh -c 'exec "${AXM_DEPENDENCY_INTERPRETER:-.venv/bin/python}" -m mypy "$@"' --
+          --config-file packages/axm-ingot/pyproject.toml
         language: system
         types: [python]
         files: ^packages/axm-ingot/
