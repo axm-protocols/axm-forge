@@ -3,20 +3,47 @@
   "grade": "B",
   "passed": [
     "ARCH_CIRCULAR: 0 circular import(s) found",
-    "ARCH_COUPLING: Coupling: 3 module(s) above threshold (-9 pts)",
+    "ARCH_COUPLING: Coupling: 4 module(s) above threshold (-12 pts)",
     "ARCH_DUPLICATION: 0 duplicate block(s) found",
     "QUALITY_DEAD_CODE: No dead code detected.",
     "QUALITY_LINT: Lint score: 100/100 (0 issues)",
     "QUALITY_FORMAT: Format score: 100/100 (0 unformatted)",
     "QUALITY_DIFF_SIZE: No uncommitted changes",
-    "DEPS_AUDIT: No known vulnerabilities",
+    {
+      "rule_id": "DEPS_AUDIT",
+      "message": "No known vulnerabilities",
+      "details": {
+        "vuln_count": 0,
+        "top_vulns": [],
+        "inventory": {
+          "project": "axm-ast",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "5d10fbc534a11e071e1adf09a607fa887ca046af2c80d6aa1b6799684986f683",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      },
+      "metadata": {
+        "inventory": {
+          "project": "axm-ast",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "5d10fbc534a11e071e1adf09a607fa887ca046af2c80d6aa1b6799684986f683",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      }
+    },
     "DEPS_HYGIENE: Clean dependencies (0 issues)",
     "QUALITY_TYPE: Type score: 100/100 (0 errors)",
     "PRACTICE_BARE_EXCEPT: 0 bare except(s) found",
     "PRACTICE_BLOCKING_IO: 0 blocking-IO violation(s) found",
     {
       "rule_id": "PRACTICE_DOCSTRING",
-      "message": "Docstring coverage: 98% (234/238)",
+      "message": "Docstring coverage: 98% (244/248)",
       "text": "     \u2022 axm_ast/tools/changed_lines.py: name\n     \u2022 axm_ast/tools/_base.py: wrapper\n     \u2022 axm_ast/core/impact.py: reaches_module, keep_function_callers",
       "fix_hint": "Add docstrings to public functions"
     },
@@ -71,13 +98,13 @@
     {
       "rule_id": "QUALITY_COMPLEXITY",
       "message": "Complexity score: 0/100 (12 high-complexity functions)",
-      "text": "\u2022 axm_ast/core/analyzer.py:analyze_package cc=13 (C) cog=22 [cc+cog]\n\u2022 axm_ast/core/impact.py:analyze_impact cc=20 (C) cog=18 [cc+cog]\n\u2022 axm_ast/core/impact.py:_add_workspace_git_coupling cc=8 (B) cog=20 [cog]\n\u2022 axm_ast/core/context.py:_group_by_subpackage cc=9 (B) cog=18 [cog]\n\u2022 axm_ast/core/impact.py:_filter_precise_callers cc=12 (C) cog=17 [cc+cog]\n\u2022 axm_ast/core/analyzer.py:fingerprint_source_tree cc=8 (B) cog=17 [cog]\n\u2022 axm_ast/core/doc_impact.py:find_stale_signatures cc=9 (B) cog=17 [cog]\n\u2022 axm_ast/core/workspace.py:_expand_workspace_members cc=8 (B) cog=16 [cog]\n\u2022 axm_ast/core/impact.py:_imports_definition_module cc=13 (C) cog=16 [cc+cog]\n\u2022 axm_ast/core/dead_code.py:find_dead_code cc=13 (C) cog=16 [cc+cog]\n\u2022 axm_ast/cli.py:describe cc=11 (C) cog=12 [cc]\n\u2022 axm_ast/core/callers.py:_visit_references cc=11 (C) cog=11 [cc]",
+      "text": "\u2022 axm_ast/core/analyzer.py:analyze_package cc=13 (C) cog=22 [cc+cog]\n\u2022 axm_ast/core/impact.py:analyze_impact cc=20 (C) cog=18 [cc+cog]\n\u2022 axm_ast/core/impact.py:_add_workspace_git_coupling cc=8 (B) cog=20 [cog]\n\u2022 axm_ast/core/context.py:_group_by_subpackage cc=9 (B) cog=18 [cog]\n\u2022 axm_ast/core/doc_impact.py:find_stale_signatures cc=9 (B) cog=17 [cog]\n\u2022 axm_ast/core/impact.py:_filter_precise_callers cc=12 (C) cog=17 [cc+cog]\n\u2022 axm_ast/core/analyzer.py:fingerprint_source_tree cc=8 (B) cog=17 [cog]\n\u2022 axm_ast/core/dead_code.py:find_dead_code cc=13 (C) cog=16 [cc+cog]\n\u2022 axm_ast/core/workspace.py:_expand_workspace_members cc=8 (B) cog=16 [cog]\n\u2022 axm_ast/core/impact.py:_imports_definition_module cc=13 (C) cog=16 [cc+cog]\n\u2022 axm_ast/cli.py:describe cc=11 (C) cog=12 [cc]\n\u2022 axm_ast/core/callers.py:_visit_references cc=11 (C) cog=11 [cc]",
       "fix_hint": "Refactor complex functions into smaller units"
     },
     {
       "rule_id": "QUALITY_TESTS",
-      "message": "Test coverage: 88% (88/100)",
-      "text": "\u2022 cov 88% \u2192 100%",
+      "message": "Test coverage: 89% (88/100)",
+      "text": "\u2022 cov 89% \u2192 100%",
       "fix_hint": "Increase test coverage to >= 90%"
     },
     {

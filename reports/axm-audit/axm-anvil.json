@@ -17,7 +17,34 @@
     "QUALITY_LINT: Lint score: 100/100 (0 issues)",
     "QUALITY_FORMAT: Format score: 100/100 (0 unformatted)",
     "QUALITY_DIFF_SIZE: No uncommitted changes",
-    "DEPS_AUDIT: No known vulnerabilities",
+    {
+      "rule_id": "DEPS_AUDIT",
+      "message": "No known vulnerabilities",
+      "details": {
+        "vuln_count": 0,
+        "top_vulns": [],
+        "inventory": {
+          "project": "axm-anvil",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "2bd6d453d2fa0459f48e197cef79f340898ef86d57a3d5d925f10046a8bed69b",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      },
+      "metadata": {
+        "inventory": {
+          "project": "axm-anvil",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "2bd6d453d2fa0459f48e197cef79f340898ef86d57a3d5d925f10046a8bed69b",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      }
+    },
     "DEPS_HYGIENE: 1 dependency issue(s) found",
     "QUALITY_TYPE: Type score: 100/100 (0 errors)",
     "PRACTICE_TEST_MIRROR: All source modules have test files",

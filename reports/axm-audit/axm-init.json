@@ -9,14 +9,41 @@
     "QUALITY_LINT: Lint score: 100/100 (0 issues)",
     "QUALITY_FORMAT: Format score: 100/100 (0 unformatted)",
     "QUALITY_DIFF_SIZE: No uncommitted changes",
-    "DEPS_AUDIT: No known vulnerabilities",
+    {
+      "rule_id": "DEPS_AUDIT",
+      "message": "No known vulnerabilities",
+      "details": {
+        "vuln_count": 0,
+        "top_vulns": [],
+        "inventory": {
+          "project": "axm-init",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "e6dfd2f2aceb039c029ad0619d49e43343524b57b18c76f16b00f9ee1f91bc4d",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      },
+      "metadata": {
+        "inventory": {
+          "project": "axm-init",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "e6dfd2f2aceb039c029ad0619d49e43343524b57b18c76f16b00f9ee1f91bc4d",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      }
+    },
     "DEPS_HYGIENE: Clean dependencies (0 issues)",
     "QUALITY_TYPE: Type score: 100/100 (0 errors)",
     "PRACTICE_BARE_EXCEPT: 0 bare except(s) found",
     "PRACTICE_BLOCKING_IO: 0 blocking-IO violation(s) found",
     {
       "rule_id": "PRACTICE_DOCSTRING",
-      "message": "Docstring coverage: 97% (194/199)",
+      "message": "Docstring coverage: 98% (195/200)",
       "text": "     \u2022 axm_init/models/protocol_scaffold.py: model_name, factory_name, factory_name, graph_name, graph_name",
       "fix_hint": "Add docstrings to public functions"
     },

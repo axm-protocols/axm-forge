@@ -1,5 +1,5 @@
 {
-  "score": 96.5,
+  "score": 96.6,
   "grade": "A",
   "passed": [
     "ARCH_CIRCULAR: 0 circular import(s) found",
@@ -12,17 +12,45 @@
       "text": "\u2022 axm_vault/doctor.py:doctor_data cc=10 (B) cog=17 [cog]",
       "fix_hint": "Refactor complex functions into smaller units"
     },
+    "QUALITY_TESTS: Test coverage: 90% (90/100)",
     "QUALITY_DEAD_CODE: No dead code detected.",
     "QUALITY_LINT: Lint score: 100/100 (0 issues)",
     "QUALITY_FORMAT: Format score: 100/100 (0 unformatted)",
     "QUALITY_DIFF_SIZE: No uncommitted changes",
-    "DEPS_AUDIT: No known vulnerabilities",
+    {
+      "rule_id": "DEPS_AUDIT",
+      "message": "No known vulnerabilities",
+      "details": {
+        "vuln_count": 0,
+        "top_vulns": [],
+        "inventory": {
+          "project": "axm-vault",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "279cba7a972153dea04b95eeeecdd6986d36c30268e065572174b4b4af976ca4",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      },
+      "metadata": {
+        "inventory": {
+          "project": "axm-vault",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "279cba7a972153dea04b95eeeecdd6986d36c30268e065572174b4b4af976ca4",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      }
+    },
     "DEPS_HYGIENE: 1 dependency issue(s) found",
     "QUALITY_TYPE: Type score: 100/100 (0 errors)",
     "PRACTICE_TEST_SCENARIO_NAMING: No anti-mirror naming violations",
     "PRACTICE_BARE_EXCEPT: 0 bare except(s) found",
     "PRACTICE_BLOCKING_IO: 0 blocking-IO violation(s) found",
-    "PRACTICE_DOCSTRING: Docstring coverage: 100% (44/44)",
+    "PRACTICE_DOCSTRING: Docstring coverage: 100% (45/45)",
     "PRACTICE_ENV_CREDENTIAL_READ: 0 credential environment read(s) found",
     {
       "rule_id": "PRACTICE_TOOL_SECRET_LOCATION",
@@ -65,12 +93,6 @@
     "TOOL_UV: uv found"
   ],
   "failed": [
-    {
-      "rule_id": "QUALITY_TESTS",
-      "message": "Test coverage: 90% (89/100)",
-      "text": "\u2022 cov 90% \u2192 100%",
-      "fix_hint": "Increase test coverage to >= 90%"
-    },
     {
       "rule_id": "PRACTICE_TEST_MIRROR",
       "message": "2 orphan test(s)",

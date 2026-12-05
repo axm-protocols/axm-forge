@@ -17,7 +17,6 @@
     "QUALITY_LINT: Lint score: 100/100 (0 issues)",
     "QUALITY_FORMAT: Format score: 100/100 (0 unformatted)",
     "QUALITY_DIFF_SIZE: No uncommitted changes",
-    "DEPS_AUDIT: No known vulnerabilities",
     "DEPS_HYGIENE: Clean dependencies (0 issues)",
     "QUALITY_TYPE: Type score: 100/100 (0 errors)",
     "PRACTICE_TEST_MIRROR: All source modules have test files",
@@ -72,5 +71,14 @@
     "TOOL_MYPY: mypy found",
     "TOOL_UV: uv found"
   ],
-  "failed": []
+  "failed": [
+    {
+      "rule_id": "DEPS_AUDIT",
+      "message": "pip-audit returned incomplete dependencies",
+      "details": {
+        "status": "unavailable"
+      },
+      "fix_hint": "Check the lock, export and scanner indicated by the error"
+    }
+  ]
 }

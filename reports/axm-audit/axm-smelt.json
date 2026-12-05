@@ -17,7 +17,34 @@
     "QUALITY_LINT: Lint score: 100/100 (0 issues)",
     "QUALITY_FORMAT: Format score: 100/100 (0 unformatted)",
     "QUALITY_DIFF_SIZE: No uncommitted changes",
-    "DEPS_AUDIT: No known vulnerabilities",
+    {
+      "rule_id": "DEPS_AUDIT",
+      "message": "No known vulnerabilities",
+      "details": {
+        "vuln_count": 0,
+        "top_vulns": [],
+        "inventory": {
+          "project": "axm-smelt",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "cb5c4055c4b6b736f01030d4fff7899b56267abcfd7a79c481a4b9662262260e",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      },
+      "metadata": {
+        "inventory": {
+          "project": "axm-smelt",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "cb5c4055c4b6b736f01030d4fff7899b56267abcfd7a79c481a4b9662262260e",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      }
+    },
     "DEPS_HYGIENE: Clean dependencies (0 issues)",
     "QUALITY_TYPE: Type score: 100/100 (0 errors)",
     "PRACTICE_TEST_SCENARIO_NAMING: No anti-mirror naming violations",

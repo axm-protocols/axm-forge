@@ -1,17 +1,44 @@
 {
-  "score": 85.5,
+  "score": 83.2,
   "grade": "B",
   "passed": [
     "ARCH_CIRCULAR: 0 circular import(s) found",
     "ARCH_GOD_CLASS: 0 god class(es) found",
     "ARCH_COUPLING: Coupling: 0 modules above threshold (max fan-out: 10)",
     "ARCH_DUPLICATION: 0 duplicate block(s) found",
-    "QUALITY_TESTS: Test coverage: 94% (94/100)",
+    "QUALITY_TESTS: Test coverage: 91% (90/100)",
     "QUALITY_DEAD_CODE: No dead code detected.",
     "QUALITY_LINT: Lint score: 100/100 (0 issues)",
     "QUALITY_FORMAT: Format score: 100/100 (0 unformatted)",
     "QUALITY_DIFF_SIZE: No uncommitted changes",
-    "DEPS_AUDIT: No known vulnerabilities",
+    {
+      "rule_id": "DEPS_AUDIT",
+      "message": "No known vulnerabilities",
+      "details": {
+        "vuln_count": 0,
+        "top_vulns": [],
+        "inventory": {
+          "project": "axm",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "d1614b7f89cc036b484eef6933a45f9a7a6b624284eef5e848cad87629609262",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      },
+      "metadata": {
+        "inventory": {
+          "project": "axm",
+          "lock_path": "/home/runner/work/axm-forge/axm-forge/uv.lock",
+          "lock_sha256": "43e8e35ed9e1f08232243c46a5537282acae211acf9a39a46b1dd2111d500fcc",
+          "inventory_sha256": "d1614b7f89cc036b484eef6933a45f9a7a6b624284eef5e848cad87629609262",
+          "scope": "locked third-party runtime dependencies",
+          "mode": "locked-runtime",
+          "freshness": "not verified"
+        }
+      }
+    },
     "DEPS_HYGIENE: Clean dependencies (0 issues)",
     "QUALITY_TYPE: Type score: 100/100 (0 errors)",
     "PRACTICE_TEST_SCENARIO_NAMING: No anti-mirror naming violations",
@@ -19,8 +46,8 @@
     "PRACTICE_BLOCKING_IO: 0 blocking-IO violation(s) found",
     {
       "rule_id": "PRACTICE_DOCSTRING",
-      "message": "Docstring coverage: 95% (73/77)",
-      "text": "     \u2022 axm/tools/access.py: execute\n     \u2022 axm/tools/write_scope.py: permits, readable\n     \u2022 axm/tools/_dependency_probe.py: expand",
+      "message": "Docstring coverage: 95% (88/93)",
+      "text": "     \u2022 axm/tools/access.py: execute\n     \u2022 axm/tools/write_scope.py: permits, readable\n     \u2022 axm/tools/_dependency_probe.py: expand\n     \u2022 axm/tools/dependency_reads.py: permits",
       "fix_hint": "Add docstrings to public functions"
     },
     "PRACTICE_ENV_CREDENTIAL_READ: 0 credential environment read(s) found",
@@ -49,13 +76,6 @@
     "TEST_QUALITY_FILE_NAMING: no tests/ directory",
     "TEST_QUALITY_NO_PACKAGE_SYMBOL: no tests/ directory",
     "TEST_QUALITY_PYRAMID_LEVEL: no tests/ directory",
-    {
-      "rule_id": "TEST_QUALITY_TAUTOLOGY",
-      "message": "no tautologies found",
-      "metadata": {
-        "verdicts": []
-      }
-    },
     "QUALITY_SECURITY: Security score: 100/100 (0 high, 0 medium severity issues)",
     "PRACTICE_SECURITY: 0 potential secret(s) found",
     "STRUCTURE_TESTS_PYRAMID: pyramid layout ok: unit, integration, e2e",
@@ -67,21 +87,40 @@
   "failed": [
     {
       "rule_id": "QUALITY_COMPLEXITY",
-      "message": "Complexity score: 10/100 (9 high-complexity functions)",
-      "text": "\u2022 axm/tools/_dependency_probe.py:source_roots cc=22 (D) cog=30 [cc+cog]\n\u2022 axm/cli.py:build_command_for_tool cc=8 (B) cog=29 [cog]\n\u2022 axm/tools/dependency_reads.py:DependencySources._locate_symbol cc=12 (C) cog=25 [cc+cog]\n\u2022 axm/tools/node.py:tool_node cc=3 (A) cog=20 [cog]\n\u2022 axm/tools/access.py:guard_tool cc=4 (A) cog=16 [cog]\n\u2022 axm/tools/session_paths.py:_resolve cc=16 (C) cog=14 [cc]\n\u2022 axm/tools/session_paths.py:resolve_session_paths cc=14 (C) cog=16 [cc+cog]\n\u2022 axm/tools/write_scope.py:WriteContract.from_mapping cc=15 (C) cog=10 [cc]\n\u2022 axm/cli.py:_emit cc=12 (C) cog=10 [cc]",
+      "message": "Complexity score: 0/100 (10 high-complexity functions)",
+      "text": "\u2022 axm/tools/_dependency_probe.py:source_roots cc=22 (D) cog=30 [cc+cog]\n\u2022 axm/cli.py:build_command_for_tool cc=8 (B) cog=29 [cog]\n\u2022 axm/tools/dependency_reads.py:DependencySources._locate_symbol cc=12 (C) cog=25 [cc+cog]\n\u2022 axm/tools/node.py:tool_node cc=3 (A) cog=20 [cog]\n\u2022 axm/tools/write_scope.py:WriteContract.from_mapping cc=17 (C) cog=12 [cc]\n\u2022 axm/tools/access.py:guard_tool cc=4 (A) cog=16 [cog]\n\u2022 axm/tools/session_paths.py:_resolve cc=16 (C) cog=14 [cc]\n\u2022 axm/tools/session_paths.py:resolve_session_paths cc=14 (C) cog=16 [cc+cog]\n\u2022 axm/cli.py:_emit cc=12 (C) cog=10 [cc]\n\u2022 axm/tools/contract_wire.py:contract_from_wire cc=11 (C) cog=8 [cc]",
       "fix_hint": "Refactor complex functions into smaller units"
     },
     {
       "rule_id": "PRACTICE_TEST_MIRROR",
-      "message": "2 source module(s) without tests; 1 orphan test(s)",
-      "text": "\u2022 untested: _dependency_probe.py session_paths.py\n\u2022 orphan: tests_axm/unit/tools/test_dependency_closure.py",
-      "fix_hint": "Create test files: tests_axm/test__dependency_probe.py, tests_axm/test_session_paths.py; tests_axm/unit/tools/test_dependency_closure.py \u2192 rename to test_dependency_reads.py or merge into tests_axm/unit/test_dependency_reads.py"
+      "message": "4 source module(s) without tests; 2 orphan test(s)",
+      "text": "\u2022 untested: host_call_context.py host_call_proof.py operator_context.py session_paths.py\n\u2022 orphan: tests_axm/unit/tools/test_dependency_closure.py tests_axm/unit/tools/test_images.py",
+      "fix_hint": "Create test files: tests_axm/test_host_call_context.py, tests_axm/test_host_call_proof.py, tests_axm/test_operator_context.py, tests_axm/test_session_paths.py; tests_axm/unit/tools/test_dependency_closure.py \u2192 rename to test_dependency_reads.py or merge into tests_axm/unit/test_dependency_reads.py; tests_axm/unit/tools/test_images.py \u2192 delete or rename to a real source module"
     },
     {
       "rule_id": "TEST_QUALITY_PRIVATE_IMPORTS",
       "message": "1 private import(s) in tests/ \u2014 see docs/test_quality.md#private-imports",
       "text": "\u2022 [import] tests_axm/unit/tools/test_node.py:12 axm.tools.node._load_tool (variable)",
       "fix_hint": "Re-export the symbol publicly or test via the public API"
+    },
+    {
+      "rule_id": "TEST_QUALITY_TAUTOLOGY",
+      "message": "1 tautology finding(s)",
+      "text": "\u2022 tests_axm/integration/test_exact_files__require_write_path.py:127 test_retained_contract_cannot_roundtrip_into_wider_authority [none_check_only]",
+      "metadata": {
+        "verdicts": [
+          {
+            "file": "tests_axm/integration/test_exact_files__require_write_path.py",
+            "test": "test_retained_contract_cannot_roundtrip_into_wider_authority",
+            "line": 127,
+            "pattern": "none_check_only",
+            "rule": "step4c_significant_setup",
+            "verdict": "STRENGTHEN",
+            "reason": "significant setup with weak assert \u2014 non-trivial scenario"
+          }
+        ]
+      },
+      "fix_hint": "Replace tautological asserts with behavioral assertions on real outputs"
     }
   ]
 }
